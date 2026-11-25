@@ -21,7 +21,13 @@ def _run(root, verify_rel):
     于是「删掉一条时限口径」「改一个卡片数值」这类变异会安静通过 ——
     那是变异机制失效，不是断言太弱（#3244 实测踩到）。
     """
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", AGENT_SKIP_SHOTS="1")
+    # 变异测试跑 7 轮，每轮都起浏览器太慢（单轮 3 次 launch ≈ 20s+）。
+    # CLAWHUNT_SKIP_BROWSER=1 让浏览器断言记 SKIP；被变异影响的规则仍由零依赖断言抓到。
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", AGENT_SKIP_SHOTS="1",
+               CLAWHUNT_SKIP_BROWSER="1")
+    # 必须同时摘掉 REQUIRE_BROWSER：两者同时为真时浏览器断言会恒判 FAIL，
+    # 于是「任何变异都被抓到」变成假绿（#2809 实测踩到）。
+    env.pop("CLAWHUNT_REQUIRE_BROWSER", None)
     gen = os.path.join("tools", "gen.py")
     if os.path.exists(os.path.join(root, gen)):
         g = subprocess.run([sys.executable, gen], cwd=root, env=env,

@@ -60,9 +60,14 @@ def readme(spec, n_verify):
          "python -m pytest tests -q       # 用例逐条比对 CSV 期望值",
          "python tools/mutate.py          # 变异测试：改坏引擎 %d 处，每处都必须让 verify 变红" % len(spec["mutations"]),
          "python tools/build_docs.py      # 由实跑结果重生成 README / DATA_PROVENANCE / ACCEPTANCE",
-         "python tools/make_zip.py        # 打包 + SHA256SUMS", "```", "",
-         "## 目录", "", "| 路径 | 内容 |", "| --- | --- |"]
-    L += ["| `%s` | 业务规则引擎 + 示例定义 + 情形编号 |" % spec["engine_rel"],
+         "python tools/make_zip.py        # 打包 + SHA256SUMS", "```", ""]
+    deps = spec.get("deps")
+    if deps:
+        L += ["## 环境依赖", ""]
+        L += ["- " + x for x in deps]
+        L += [""]
+    L += ["## 目录", "", "| 路径 | 内容 |", "| --- | --- |",
+          "| `%s` | 业务规则引擎 + 示例定义 + 情形编号 |" % spec["engine_rel"],
           "| `%s` | 逐例 Markdown 渲染 |" % spec["render_rel"]]
     for path, desc in spec["deliverables"]:
         L.append("| `%s` | %s |" % (path, desc))
@@ -73,4 +78,16 @@ def readme(spec, n_verify):
           "## 口径说明", ""]
     L += ["- " + x for x in spec["rules"]]
     L += [""]
+    tp = spec.get("third_party")
+    if tp:
+        L += ["## 第三方资源与许可", "", "| 资源 | 版本/来源 | 许可 |", "| --- | --- | --- |"]
+        for row in tp:
+            L.append("| %s | %s | %s |" % tuple(row))
+        L += ["", "第三方资源仅用于生成交付物，不改变上述任何判定口径；"
+              "其许可见包内 `data/fonts/OFL.txt`（字体）等随附文件。", ""]
+    gates = spec.get("gates")
+    if gates:
+        L += ["## 复跑的两种模式", ""]
+        L += ["- " + x for x in gates]
+        L += [""]
     return "\n".join(L)

@@ -6,62 +6,110 @@
 下载到 Ubuntu 虚拟机（192.168.112.128）。两侧 zip 的 sha256 完全一致：
 
 ```
-ec21120974065316233827f7f18507c537d4b2a716b92f65636144d880ef6d58  quote2809.zip
+1041f57818678ca787c8a344aaa2fc806a0571bb022c157595bc988239269710  quote2809.zip
 ```
 
-## 结果对照
+## 结果对照（两侧都是对**同一份最终交付件**跑的）
 
-| 检查项 | Windows 11 / Python 3.11.7 | Ubuntu 24.04.5 / Python 3.12.3 |
+| 检查项 | Windows 11 / Py3.11.7 | Ubuntu 24.04.5 / Py3.12.3 |
 | --- | --- | --- |
+| reportlab | 5.1.1 | 5.1.1 |
 | pypdf | 6.19.0 | 7.1.1 |
-| pytest | 9.1.1 | 7.4.4 |
-| reportlab / fpdf | 未安装 | 未安装 |
-| SHA256SUMS 逐条复核 | 49/49 OK | **49/49 OK** |
-| 其中 PDF 文件校验 | 6/6 OK | **6/6 OK** |
-| `tools/gen.py` | rc=0 | rc=0 |
-| `tools/verify.py` | **32/32 PASS** | **32/32 PASS** |
-| `pytest tests -q` | 通过（7 项） | **7 passed** |
-| AC1 三方金额相等 | 6/6 组 | 6/6 组 |
-| AC2 报价编号 / 有效期 / 总价 / 分期 | 6/6 份全提取到 | 6/6 份全提取到 |
-| AC2 交叉验证（自研 vs pypdf） | 非空行完全一致 | 非空行完全一致 |
-| AC3 夹带自定义单价 | 422 CUSTOM_PRICE_NOT_ALLOWED | 完全相同 |
-| AC4 规则表版本号 | v1（记录/接口/PDF 三处） | 完全相同 |
-| 四舍五入方向 | 1301224.5 → 1301225 | 1301224.5 → 1301225 |
-| PDF 重跑 gen 后字节 | 幂等（md5 不变） | 幂等（md5 不变） |
-| PII 扫描 | scanned=43 hits=0 | scanned=43 hits=0 |
-| 包内可校验文件数 | 50 | 50 |
+| Chromium | chromium-1255 | chromium-1255 |
+| SHA256SUMS 逐条复核 | 54/54 OK | **54/54 OK** |
+| 其中 6 份 PDF | 6/6 OK | **6/6 OK** |
+| 其中字体（ttf + OFL） | 2/2 OK | 2/2 OK |
+| `verify.py --require-browser` | **42/42 PASS，0 SKIP** | **42/42 PASS，0 SKIP** |
+| 浏览器相关断言（V11~V16） | 6 条全 PASS | 6 条全 PASS |
+| `pytest tests` | 7 passed | 7 passed |
+| ACCEPTANCE 四元组命中 | AC1 16 / AC2 8 / AC3 5 / AC4 3，MISS 0 | 同上，MISS 0 |
+| 6 份 PDF 关键字段（编号/有效期/总额/v1） | 6/6 全 True | 6/6 全 True |
+| Q1 PDF 的 md5 | `c39c8c813e1fe8891ccb8f5e64a32e79` | **同一值** |
+| 字体 ttf 的 md5 | `f1da0bc481ec083110313d5931bb840d` | **同一值** |
+| 重跑 gen 后校验和 | 54/54 OK | 54/54 OK |
+| 真实浏览器截图 | 6 张 | 6 张 |
+| PII 扫描 | 46/0 | 46/0 |
 
-## ★ PDF 是「字节可复现」的，这一点值得单独说
+## ★ 这一版补上了第一版的两处缺口
 
-本包**没有**用 reportlab / fpdf（两台机器都没装），而是用 `pkg/pdfwriter.py` 手写 PDF 1.4：
-内容流不压缩、对象顺序固定、`/CreationDate` 写成常量、只用 Helvetica 标准字体。
+### 缺口一：PDF 没有中文 → 已补
 
-结果是 6 份 PDF 都进了 `SHA256SUMS.txt`，并且：
+第一版用 Helvetica 手写 PDF，**没有中文字形**，报价单上只能写
+`BASIC / OPEN_DESK / MONTHLY`，客户拿到看不懂。这是没做到，不是取舍。
 
-- Windows 侧生成 → Ubuntu 侧 `sha256sum -c` **6/6 OK**（说明两侧 PDF 逐字节相同）；
-- 各自重跑 `tools/gen.py` 后 PDF 的 md5 不变（`d8c52662…` / `d185949c…`）；
-- `selfcheck` 的「解压到全新目录重跑 gen 后校验和」49 条**全部一致**。
+现在：reportlab 排版 + **内嵌 Noto Sans SC 子集**（google/fonts 的
+`NotoSansSC[wght].ttf` 取 wght=400 静态实例，再按本单实际字符集子集化，
+只剩 292 个码位、54KB）。`Canvas(..., invariant=1)` 把 CreationDate 与文件 ID
+固定成常量，所以产出仍是**字节可复现**的：
 
-对比上一单（2757）里 xlsx 必须排除在 SHA256SUMS 之外的情况——差别在于
-**xlsx 的字节由 openpyxl 决定（zip 容器带本地时间），而 PDF 的字节完全由我们的代码决定**。
-所以「能不能进校验和」取决于产出物是否受我们控制，不是格式本身的问题。
+- 两侧 Q1 PDF 的 md5 都是 `c39c8c813e1fe8891ccb8f5e64a32e79`；
+- 6 份 PDF 都进 `SHA256SUMS.txt`，Ubuntu 侧 `sha256sum -c` 6/6 OK；
+- 各自重跑 `tools/gen.py` 后 md5 不变。
 
-## ★ 关于 Playwright 的边界（必须讲清）
+Ubuntu 侧 pypdf 直读 Q1 的真实输出：
 
-工单写的页面操作是 Playwright。**本机与目标机都没有 playwright，也没有浏览器**。
+```
+报价单 / QUOTATION  QT-2026-0001
+报价编号：QT-2026-0001
+规则表版本：v1
+有效期：15 天
+房间编号：R-HZ-A-0101
+会籍档位：基础    空间类型：开放工位
+租期：12 个月    付款方式：月付
+基准月价：120150 分
+计价系数：租期 0.95 × 付款 1.00 × 折扣 0.95
+报价总额：1301225 分（13012.25 元）
+分期明细（共 12 期，尾差计入最后一期）：
+    第 01 期     108435 分
+```
 
-所以本包把报价页做成 `pkg/page.py` 的**服务端渲染 HTML**，再用「读 `#total-cents` 的 textContent」
-的方式（`read_total_cents`，按 id 定位、取不到就抛错而不是返回 0）把金额读出来。
+另加一条「字体字形覆盖」断言（V24）：把 6 组报价会写进 PDF 的每个字符逐个数，
+断言全部在字体子集内。缺字形不会报错，只会**静默变成空白**，所以必须显式测。
 
-这在证据强度上的差别：
-- **能证明**：页面所展示的金额字符串、preview 接口返回值、期望 JSON 三者逐分相等（渲染与算价没有错位/精度丢失）；
-- **不能证明**：真实浏览器里的 DOM 与 JS 交互、点击档位的联动行为。
+字体许可：SIL Open Font License 1.1（允许再分发），随包附 `data/fonts/OFL.txt`。
 
-README 与 ACCEPTANCE 里都按这个口径写，不把「服务端渲染一致」说成「Playwright 已跑通」。
+### 缺口二：Playwright 没跑 → 已补
+
+第一版是「服务端渲染 HTML → 正则读 `#total-cents`」。那个值本来就是 Python 算好塞进去的，
+**等于自己验自己**：前端 JS 若算错、或选择变了没触发重算，一条都抓不到。
+
+现在的实现：
+
+1. `pkg/webapp.py` —— 页面含真实 JS：条件变化 → `fetch POST /api/sales/quotes/preview`
+   → 把返回的 `total_cents` 写进 `#total-cents`。**HTML 里不预置金额**，JS 不做任何计算。
+2. `pkg/browser.py` —— Playwright 打开页面，真的 `check()` 单选、真的 `select_option()` 选房间，
+   `wait_for_function` 等 JS 回填后才读 DOM，并截图。
+3. V11~V16、V36 六条断言走这条路径，验证：
+   - 6 组 DOM 金额等于期望值；
+   - 进页面时 `#total-cents` 为空（不会显示上一组残留旧值）——这一条能抓出「没触发重算」；
+   - DOM 分期明细也等于期望（不只总额）；
+   - 6 张截图落盘（`docs/screenshots/`，非空白）；
+   - 两条页面路径读数完全一致；
+   - 下拉里不出现已租 / 已预留房间（DOM 层证据）。
+
+`--require-browser` 模式下缺 playwright 会**判 FAIL**（不是 SKIP）。本包双平台日志
+都是这个模式下的 42/42 PASS、0 SKIP。
+
+## 为什么保留两条路径而不是只留浏览器
+
+浏览器路径要额外装 playwright + Chromium（约 200MB）。只留它会让买家先配环境才能复跑，
+可复核性反而下降。所以：
+
+- **默认路径**（服务端渲染 + 零依赖断言）—— `pip install reportlab pypdf` 后即可完整复跑；
+- **浏览器路径**（Playwright）—— 装了就跑；缺了记 SKIP，SUMMARY 单独报
+  `SKIP n（未真跑，不计入通过）`，不混进 PASS；
+- V16 再断言两条路径读数一致。
+
+## 过程中修掉的一个假绿（值得单独记）
+
+`tools/mutate.py` 原来只设 `CLAWHUNT_SKIP_BROWSER=1`，而自验时环境里带着
+`CLAWHUNT_REQUIRE_BROWSER=1`。两者同时为真时浏览器断言**恒判 FAIL**，
+于是每个变异都「被抓到」——变异测试变成假绿（实测报 `MUTATION FAIL（6/7）` 才发现）。
+修法：`mutate._run` 里显式 `env.pop("CLAWHUNT_REQUIRE_BROWSER")`。修完 7/7 真实全抓。
 
 ## 两个平台的原始日志
 
 - `report/windows_run.log` —— Windows 侧完整输出
-- `report/ubuntu_run.log` —— Ubuntu 侧完整输出（原样传回，sha256 `5e1568b85cb48640dca38678b960a978d6efd8293a8bbd97451eff1adb4d4cc9`，与虚拟机内文件逐字节一致）
+- `report/ubuntu_run.log` —— Ubuntu 侧完整输出（原样传回，sha256 `a782df52f30040b39fc63624b5d421fb7badeafadce143b54d6d939eb0d988d0`，与虚拟机内文件逐字节一致）
 
 > `report/` 是打包时的快照，按约定不参与 `SHA256SUMS.txt` 校验。

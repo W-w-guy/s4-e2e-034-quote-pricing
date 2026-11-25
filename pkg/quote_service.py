@@ -84,27 +84,28 @@ def quote_no_for(seq):
 
 
 def build_pdf_lines(qid, req, r, quote_no):
-    """报价单 PDF 的文本行（英文标签 + 编号/数字，便于任何解析器提取）。"""
-    L = ["QUOTATION / %s" % quote_no,
+    """报价单 PDF 的文本行（中文，配套内嵌 Noto Sans SC 子集字体）。"""
+    L = ["报价单 / QUOTATION  %s" % quote_no,
          "",
-         "Quote No: %s" % quote_no,
-         "Rule Version: %s" % r["rule_version"],
-         "Valid Days: %d" % E.ENFORCE_VALID_DAYS,
-         "Room: %s" % req["room_no"],
-         "Tier: %s   Space: %s" % (E.acode(req["tier"]), E.acode(req["space_type"])),
-         "Term: %d months   Payment: %s" % (r["term_months"], E.acode(req["pay_method"])),
-         "Base Monthly: %d cents" % r["base_monthly_cents"],
-         "Factors: term %s x pay %s x discount %s"
+         "报价编号：%s" % quote_no,
+         "规则表版本：%s" % r["rule_version"],
+         "有效期：%d 天" % E.ENFORCE_VALID_DAYS,
+         "房间编号：%s" % req["room_no"],
+         "会籍档位：%s    空间类型：%s" % (req["tier"], req["space_type"]),
+         "租期：%d 个月    付款方式：%s" % (r["term_months"], req["pay_method"]),
+         "基准月价：%d 分" % r["base_monthly_cents"],
+         "计价系数：租期 %s × 付款 %s × 折扣 %s"
          % (r["term_factor"], r["pay_factor"], r["discount"]),
          "",
-         "Total: %d cents  (%.2f USD)" % (r["total_cents"], r["total_cents"] / 100.0),
+         "报价总额：%d 分（%.2f 元）" % (r["total_cents"], r["total_cents"] / 100.0),
          "",
-         "Installments: %d" % r["installment_count"]]
+         "分期明细（共 %d 期，尾差计入最后一期）：" % r["installment_count"]]
     for i, amt in enumerate(r["installments_cents"], 1):
-        L.append("  #%02d  %d cents" % (i, amt))
+        L.append("    第 %02d 期     %d 分" % (i, amt))
+    L.append("    合计         %d 分" % r["installments_sum_cents"])
     L.append("")
-    L.append("Sum of installments: %d cents" % r["installments_sum_cents"])
-    L.append("All amounts in cents. Data is fictional.")
+    L.append("金额单位：分。本报价单 30 天内有效，最终以双方签署的合同为准。")
+    L.append("本单据所载数据为虚构示例，不含任何真实个人信息或企业信息。")
     return L
 
 
@@ -117,7 +118,7 @@ def create(req, seq=1):
     r = E.calc(req)
     quote_no = quote_no_for(seq)
     lines = build_pdf_lines(None, req, r, quote_no)
-    data = pdfwriter.build_pdf(lines, title="QUOTATION %s" % quote_no)
+    data = pdfwriter.build_pdf(lines, title="报价单 %s" % quote_no)
     record = {"quote_no": quote_no, "rule_version": r["rule_version"],
               "room_no": req["room_no"], "tier": req["tier"],
               "space_type": req["space_type"], "term_months": r["term_months"],

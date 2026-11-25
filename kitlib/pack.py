@@ -15,7 +15,9 @@ SKIP_FILES = {"SHA256SUMS.txt"}
 # 不进 SHA256SUMS **但仍在 zip 里**的文件：xlsx 是 zip、条目带本地时间与
 # create_system，openpyxl 每次写出的字节都不同（实测重跑 gen 后恰好 1 条不一致）。
 # 对它做字节校验只会得到恒假的「失败」，正确做法是改比单元格值（另出 CSV 转储）。
-SUMS_SKIP_EXT = {".xlsx"}
+# .png 同理：真实浏览器截图受平台字体渲染影响，两侧像素可一致但字节通常不同，
+# 所以截图随包交付、可人工查看，但不参与校验和比对。
+SUMS_SKIP_EXT = {".xlsx", ".png"}
 FIXED_DT = (2026, 1, 1, 0, 0, 0)
 
 
