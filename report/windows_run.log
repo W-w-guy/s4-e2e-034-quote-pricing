@@ -1,0 +1,44 @@
+=== Windows 10 | build 10.0.22631 | Python 3.11.7 ===
+
+=== 0) 依赖可用性 ===
+pypdf 6.19.0
+pytest 9.1.1
+reportlab 未安装
+
+=== 1) SHA256SUMS 逐条复核（49 条，含 6 份 PDF）===
+rc=0
+OK: 49  FAIL: 0
+PDF 校验通过份数: 6
+
+=== 2) gen ===
+rc=0
+examples=6 categories=7
+
+=== 3) verify ===
+rc=0
+PASS: 32  FAIL: 0
+SUMMARY 32/32 PASS
+[PASS] V05 AC1 页面金额 == preview 金额 == 期望 JSON（三方逐组相等） 不一致组：[]
+[PASS] V12 AC2 每份 PDF 都能提取到报价编号（QT-2026-NNNN） 编号 ['QT-2026-0001', 'QT-2026-0002', 'QT-2026-0003', 'QT-2026-0004', 'QT-2026-0005', 'QT-2026-0006']
+[PASS] V13 AC2 每份 PDF 都能提取到有效期「Valid Days: 15」（字面量，不随常量漂移） PDF 原文含 Valid Days: 15 的份数 6/6
+[PASS] V16 AC2 交叉验证：自研提取器与 pypdf 提取的非空行完全相同 不一致份数 []
+[PASS] V19 AC3 夹带 unit_price 返回 422 且原因码为 CUSTOM_PRICE_NOT_ALLOWED 422 CUSTOM_PRICE_NOT_ALLOWED
+[PASS] V24 AC4 报价记录里的 rule_version 为 v1 记录值 v1
+[PASS] V30 四舍五入方向：Q1 原始值恰为 .5，向上进位得 1301225（与 Python 银行家舍入的 1301224 不同） raw=1301224.500000 我们=1301225 round()=1301224
+
+=== 4) pytest ===
+rc=0
+.......                                                                  [100%]
+
+=== 5) PDF 幂等：重跑 gen 后 PDF 字节是否相同 ===
+d8c5266295000c62e522a5dd4f161c96  d185949c3a1c9df38d95ce4b7bc4e931
+d8c5266295000c62e522a5dd4f161c96  d185949c3a1c9df38d95ce4b7bc4e931
+幂等：True
+
+=== 6) pii ===
+scanned=43 hits=0
+rc=0
+
+=== 7) 可校验文件数 ===
+50
+
