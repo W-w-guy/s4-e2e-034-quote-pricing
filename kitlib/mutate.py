@@ -10,7 +10,8 @@ import tempfile
 
 def _copy(src, dst):
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns(
-        "__pycache__", "*.zip", "report", ".pytest_cache", ".git"))
+        "__pycache__", "*.zip", ".pytest_cache", ".git"))  # ★ 保留 report/：
+        #   交付物完整性断言 V43~V47 会看 report/，副本里没有就每个变异都 FAIL → 假绿
 
 
 def _run(root, verify_rel):
@@ -21,7 +22,7 @@ def _run(root, verify_rel):
     于是「删掉一条时限口径」「改一个卡片数值」这类变异会安静通过 ——
     那是变异机制失效，不是断言太弱（#3244 实测踩到）。
     """
-    # 变异测试跑 7 轮，每轮都起浏览器太慢（单轮 3 次 launch ≈ 20s+）。
+    # 变异测试跑 8 轮，每轮都起浏览器太慢（单轮 3 次 launch ≈ 20s+）。
     # CLAWHUNT_SKIP_BROWSER=1 让浏览器断言记 SKIP；被变异影响的规则仍由零依赖断言抓到。
     env = dict(os.environ, PYTHONIOENCODING="utf-8", AGENT_SKIP_SHOTS="1",
                CLAWHUNT_SKIP_BROWSER="1")

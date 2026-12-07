@@ -168,6 +168,10 @@ def main():
           all(x["has_valid_days"] for x in f2["items"]),
           "%d/6 份含「有效期：15 天」" % sum(x["has_valid_days"] for x in f2["items"]))
 
+    check("V19b AC2 6 份 PDF 里出现的有效期天数只有一种取值（=15 天），正文与页脚不冲突",
+          f2["all_days_uniform"] is True,
+          "每份抓到的全部天数：%s" % f2["days_sets"])
+
     check("V20 AC2 每份 PDF 都能提取到「报价总额：N 分」，且 N 等于 AC1 期望值",
           all(x["has_total"] for x in f2["items"]),
           "全部命中：%s" % all(x["has_total"] for x in f2["items"]))
@@ -302,6 +306,13 @@ def main():
           len(pdfs) == EXPECT_N_QUOTES and all("QT-2026-" in f for f in pdfs),
           "%d 份：%s" % (len(pdfs), pdfs[:2]))
 
+    s02c = SC.s02c_pdf_on_disk()["final"]
+    check("V41b 落盘的 6 份 PDF 样例同样只出现一种有效期天数（=15 天），页脚不写死别的天数",
+          s02c["all_uniform"] is True,
+          "%d 份 / 异常 %s / 逐份天数 %s"
+          % (s02c["n"], s02c["bad"] or "无",
+             {r["file"][:14]: r["days_all"] for r in s02c["files"]}))
+
     font_rel = PW.FONT_REL
     check("V42 内嵌中文字体与许可文件随包交付（OFL 可再分发）",
           os.path.isfile(os.path.join(ROOT, font_rel))
@@ -309,3 +320,19 @@ def main():
           "%s %d 字节 + OFL.txt %d 字节"
           % (font_rel, os.path.getsize(os.path.join(ROOT, font_rel)),
              os.path.getsize(os.path.join(ROOT, "data/fonts/OFL.txt"))))
+
+    # ---------------- 交付物完整性（工单【交付物】五项逐一点名） ----------------
+    # ★ 为什么单独一组：#2597 实测『测试全绿但交付物缺失』——注入删掉工单点名的文档，
+    #   verify 仍全绿，因为没有任何一条断言在看它。工单【交付物】那行必须拆成 checklist。
+    DELIV = [
+        ("V43 用例文件 tests/test_examples.py 存在且含 pytest 用例", "tests/test_examples.py", 200),
+        ("V44 README 存在且写了运行与测试方法", "README.md", 1500),
+        ("V45 ACCEPTANCE 存在（逐条 AC 四元组）", "ACCEPTANCE.md", 800),
+        ("V46 DATA_PROVENANCE 存在（数据来源可复核）", "DATA_PROVENANCE.md", 300),
+        ("V47 运行报告存在且非空（工单点名的『运行报告』）", "report/verify_win.log", 500),
+    ]
+    for title, rel, minb in DELIV:
+        fp = os.path.join(ROOT, rel.replace("/", os.sep))
+        size = os.path.getsize(fp) if os.path.isfile(fp) else -1
+        check(title, size >= minb, "%s %d 字节（下限 %d）" % (rel, size, minb))
+
